@@ -4,9 +4,9 @@ export function formatRupiah(amount: number): string {
   return 'Rp ' + amount.toLocaleString('id-ID');
 }
 
-// Format date to Indonesian
-export function formatDate(dateStr: string): string {
-  if (!dateStr) return '-';
+// Parse timestamp string from DB (treat timezone-less ISO/SQL timestamps as UTC, matching formatDateTime)
+export function parseDbDate(dateStr: string): Date {
+  if (!dateStr) return new Date(NaN);
   let cleanStr = dateStr;
   if (!dateStr.endsWith('Z') && !dateStr.includes('+') && !/-\d{2}:\d{2}$/.test(dateStr)) {
     cleanStr = dateStr.replace(' ', 'T');
@@ -14,7 +14,23 @@ export function formatDate(dateStr: string): string {
       cleanStr += 'Z';
     }
   }
-  const date = new Date(cleanStr);
+  return new Date(cleanStr);
+}
+
+// Convert DB timestamp to local YYYY-MM-DD string
+export function toLocalDateStr(dateStr: string): string {
+  const localDate = parseDbDate(dateStr);
+  if (isNaN(localDate.getTime())) return '';
+  const y = localDate.getFullYear();
+  const m = String(localDate.getMonth() + 1).padStart(2, '0');
+  const d = String(localDate.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+// Format date to Indonesian
+export function formatDate(dateStr: string): string {
+  if (!dateStr) return '-';
+  const date = parseDbDate(dateStr);
   return date.toLocaleDateString('id-ID', {
     day: '2-digit',
     month: 'short',
@@ -24,14 +40,7 @@ export function formatDate(dateStr: string): string {
 
 export function formatDateTime(dateStr: string): string {
   if (!dateStr) return '-';
-  let cleanStr = dateStr;
-  if (!dateStr.endsWith('Z') && !dateStr.includes('+') && !/-\d{2}:\d{2}$/.test(dateStr)) {
-    cleanStr = dateStr.replace(' ', 'T');
-    if (cleanStr.includes('T')) {
-      cleanStr += 'Z';
-    }
-  }
-  const date = new Date(cleanStr);
+  const date = parseDbDate(dateStr);
   return date.toLocaleDateString('id-ID', {
     day: '2-digit',
     month: 'short',
@@ -71,16 +80,23 @@ export function truncate(str: string, max: number): string {
   return str.length > max ? str.substring(0, max) + '...' : str;
 }
 
-// Get today's date as YYYY-MM-DD
+// Get today's local date as YYYY-MM-DD
 export function today(): string {
-  return new Date().toISOString().substring(0, 10);
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
 }
 
-// Get date N days ago
+// Get local date N days ago as YYYY-MM-DD
 export function daysAgo(n: number): string {
   const d = new Date();
   d.setDate(d.getDate() - n);
-  return d.toISOString().substring(0, 10);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
 }
 
 // Calculate profit margin

@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import DataTable from '@/components/ui/DataTable';
 import { getPenjualan, cancelBarangTerjual, deleteBarangTerjual } from '@/lib/db';
-import { formatRupiah, formatDateTime, today } from '@/lib/utils';
+import { formatRupiah, formatDateTime, today, toLocalDateStr } from '@/lib/utils';
 import type { TrsPenjualanHdr, TrsPenjualanDtl } from '@/lib/types';
 import { getCurrentUser } from '@/lib/auth';
 
@@ -157,16 +157,13 @@ export default function BarangTerjualPage() {
 
   // Client-side search and additional filters if needed
   const filteredData = soldItems.filter((item) => {
-    // Precise local timezone date comparison
+    // Precise local timezone date comparison (consistent with formatDateTime)
     if (item.tanggal_penjualan) {
-      const localDate = new Date(item.tanggal_penjualan);
-      const y = localDate.getFullYear();
-      const m = String(localDate.getMonth() + 1).padStart(2, '0');
-      const d = String(localDate.getDate()).padStart(2, '0');
-      const rowLocalDateStr = `${y}-${m}-${d}`;
-
-      if (from && rowLocalDateStr < from) return false;
-      if (to && rowLocalDateStr > to) return false;
+      const rowLocalDateStr = toLocalDateStr(item.tanggal_penjualan);
+      if (rowLocalDateStr) {
+        if (from && rowLocalDateStr < from) return false;
+        if (to && rowLocalDateStr > to) return false;
+      }
     }
 
     if (search) {

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import DataTable from '@/components/ui/DataTable';
 import Modal from '@/components/ui/Modal';
 import { getPenjualan, deletePenjualan, updatePenjualanHeader, getMerks } from '@/lib/db';
-import { formatRupiah, formatDateTime, today, daysAgo } from '@/lib/utils';
+import { formatRupiah, formatDateTime, today, daysAgo, parseDbDate, toLocalDateStr } from '@/lib/utils';
 import type { TrsPenjualanHdr, TrsPenjualanDtl, MetodePembayaran, MsMerk } from '@/lib/types';
 import PrintReceipt from '@/components/ui/PrintReceipt';
 import { getCurrentUser } from '@/lib/auth';
@@ -87,7 +87,7 @@ export default function DetailPenjualanPage() {
   const startEdit = (row: TrsPenjualanHdr) => {
     setEditCustomer(row.customer);
     setEditMetode(row.metode_pembayaran ?? 'Tunai');
-    const dateObj = new Date(row.tanggal_penjualan);
+    const dateObj = parseDbDate(row.tanggal_penjualan);
     const tzOffset = dateObj.getTimezoneOffset() * 60000;
     const localISOTime = (new Date(dateObj.getTime() - tzOffset)).toISOString().slice(0, 16);
     setEditTanggal(localISOTime);
@@ -288,16 +288,13 @@ export default function DetailPenjualanPage() {
   const filteredData = data.filter(row => {
     const dtls = (row as unknown as { trs_penjualan_dtl?: TrsPenjualanDtl[] }).trs_penjualan_dtl ?? [];
     
-    // Precise local timezone date comparison
+    // Precise local timezone date comparison (consistent with formatDateTime)
     if (row.tanggal_penjualan) {
-      const localDate = new Date(row.tanggal_penjualan);
-      const y = localDate.getFullYear();
-      const m = String(localDate.getMonth() + 1).padStart(2, '0');
-      const d = String(localDate.getDate()).padStart(2, '0');
-      const rowLocalDateStr = `${y}-${m}-${d}`;
-
-      if (from && rowLocalDateStr < from) return false;
-      if (to && rowLocalDateStr > to) return false;
+      const rowLocalDateStr = toLocalDateStr(row.tanggal_penjualan);
+      if (rowLocalDateStr) {
+        if (from && rowLocalDateStr < from) return false;
+        if (to && rowLocalDateStr > to) return false;
+      }
     }
 
     // Kategori Filter
